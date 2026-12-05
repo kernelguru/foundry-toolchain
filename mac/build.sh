@@ -53,12 +53,9 @@ if [ "$OPT" = true ]; then
            opt/llvm/bin/llvm-ar opt/standins/bin/sysctl; do
     [ -e "$OUT/$f" ] || { echo "::error::fehlt: $f"; exit 1; }
   done
-  # Bibliotheken muessen relativ gefunden werden: keine Homebrew-Pfade mehr
-  if find "$OUT/opt" "$OUT/bin" "$OUT/python" -type f -perm -100 -o -name '*.dylib' -type f | \
-       xargs otool -L 2>/dev/null | grep -E "^\s+$BREW/"; then
-    echo "::error::Es zeigen noch Ladebefehle nach $BREW"; exit 1
-  fi
 fi
+# Bibliotheken muessen relativ gefunden werden: keine Homebrew-Pfade mehr
+python3 "$HERE/check.py" "$OUT" "$BREW"
 file "$OUT/bin/clang" "$OUT/bin/sh" "$OUT/bin-next/gnumake" "$OUT/bin/python3"
 du -sh "$OUT"
 echo "::endgroup::"
