@@ -1,0 +1,24 @@
+#!/bin/sh
+# cc fuer arm64-iOS unter Linux: Kompilieren mit clang, Linken mit ld64.lld gegen das iPhone-SDK.
+# Braucht IOS_SDK, IOS_SDKVER, IOS_RT (libclang_rt.ios.a) und IOS_MIN aus der Umgebung.
+set -e
+for a in "$@"; do
+  if [ "$a" = -c ]; then
+    exec clang --target="arm64-apple-ios$IOS_MIN" -isysroot "$IOS_SDK" "$@"
+  fi
+done
+# Linken: nur -o, Objekte und -l/-L weitergeben
+out=a.out; set -- "$@" --end; objs=
+while [ "$1" != --end ]; do
+  case $1 in
+    -o) shift; out=$1 ;;
+    -l*|-L*) objs="$objs $1" ;;
+    -*) ;;
+    *) objs="$objs $1" ;;
+  esac
+  shift
+done
+LD=$(command -v ld64.lld || ls /usr/lib/llvm*/bin/ld64.lld | tail -1)
+# shellcheck disable=SC2086
+exec "$LD" -arch arm64 -platform_version ios "$IOS_MIN" "$IOS_SDKVER" -syslibroot "$IOS_SDK" \
+  -o "$out" $objs -lSystem "$IOS_RT"

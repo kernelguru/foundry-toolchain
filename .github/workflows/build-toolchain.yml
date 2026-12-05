@@ -1,0 +1,75 @@
+name: Toolchain bauen
+
+on:
+  workflow_dispatch:
+    inputs:
+      opt:
+        description: "opt/-Extras mitbauen (bison, m4, flex, pkgconf, llvm + lld)"
+        type: boolean
+        default: true
+      henge_ref:
+        description: "Henge-Tag oder -Branch"
+        type: string
+        default: foundry-0.4.0
+      runner:
+        description: "macOS-Runner"
+        type: string
+        default: macos-26
+  # Bei Aenderungen an den Build-Skripten nur testen, nie hochladen
+  push:
+    branches: [main]
+    paths: ["mac/**", ".github/workflows/build-toolchain.yml"]
+
+concurrency:
+  group: toolchain
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 120
+    env:
+      HENGE_REF: ${{ inputs.henge_ref || 'foundry-0.4.0' }}
+      OPT: ${{ github.event_name == 'push' && 'true' || inputs.opt }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Henge-Quellen holen
+        run: git clone --depth 1 --branch "$HENGE_REF" https://github.com/Tomba247/Henge.git "$RUNNER_TEMP/henge"
+
+      - name: Homebrew-Pakete (python, cmake, ninja)
+        run: |
+          brew install --quiet python cmake ninja
+          ls -d "$(brew --prefix)"/Cellar/python@3*/*/Frameworks/Python.framework/Versions/3*
+
+      - name: Toolchain bauen
+        run: bash mac/build.sh "$RUNNER_TEMP/henge" "$RUNNER_TEMP/Toolchain" "$OPT"
+
+      - name: Zip packen
+        run: |
+          STAMP=$(date -u +%Y%m%d-%H%M)
+          python3 mac/pack.py "$RUNNER_TEMP/Toolchain" "$RUNNER_TEMP/Toolchain-$STAMP.zip"
+          rm -rf "$RUNNER_TEMP/Toolchain"
+          (cd "$RUNNER_TEMP/henge/tools/foundry" && mkdir -p "$RUNNER_TEMP/s/Shared" && cp * "$RUNNER_TEMP/s/Shared/" \
+            && cd "$RUNNER_TEMP/s" && zip -qr "$RUNNER_TEMP/Foundry-Shared.zip" Shared)
+          ls -la "$RUNNER_TEMP"/*.zip
+
+      # Der Zip enthaelt Apples SDK: er geht NUR an deinen Container, nie als Artifact oder Release.
+      - name: An den Container schicken
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RECEIVE_URL: ${{ secrets.RECEIVE_URL }}
+          RECEIVE_TOKEN: ${{ secrets.RECEIVE_TOKEN }}
+        run: |
+          if [ -z "$RECEIVE_URL" ] || [ -z "$RECEIVE_TOKEN" ]; then
+            echo "::error::Secrets RECEIVE_URL und RECEIVE_TOKEN fehlen (Settings › Secrets › Actions)"; exit 1
+          fi
+          python3 mac/upload.py "$RUNNER_TEMP/Foundry-Shared.zip"
+          python3 mac/upload.py "$RUNNER_TEMP"/Toolchain-*.zip
+
+      - name: Aufraeumen
+        if: always()
+        run: rm -rf "$RUNNER_TEMP"/Toolchain* "$RUNNER_TEMP"/*.zip

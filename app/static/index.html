@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foundry Toolchain Builder</title>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --line:#262b36; --fg:#e7e9ee; --mute:#8a93a6; --acc:#f2994a; --ok:#4cc38a; --bad:#ef5b5b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:820px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:22px; margin:4px 0 2px; } h1 span { color:var(--acc); }
+  .sub { color:var(--mute); margin:0 0 20px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:16px; margin:0 0 12px; display:flex; gap:8px; align-items:center; }
+  h2 b { background:var(--acc); color:#111; border-radius:50%; width:22px; height:22px; display:inline-grid; place-items:center; font-size:13px; }
+  button, .btn { background:var(--acc); color:#111; border:0; border-radius:10px; padding:10px 16px; font-weight:600; font-size:15px; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.ghost { background:transparent; color:var(--fg); border:1px solid var(--line); }
+  button:disabled { opacity:.4; cursor:default; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .bar { height:10px; background:#0b0d11; border-radius:6px; overflow:hidden; border:1px solid var(--line); }
+  .bar i { display:block; height:100%; width:0; background:var(--acc); transition:width .3s; }
+  .mute { color:var(--mute); font-size:13px; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; padding:8px 0; }
+  label.opt input { margin-top:4px; width:18px; height:18px; accent-color:var(--acc); }
+  select, input[type=file] { width:100%; background:#0b0d11; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:9px; font-size:15px; }
+  pre { background:#0b0d11; border:1px solid var(--line); border-radius:10px; padding:10px; height:260px; overflow:auto; font-size:12px; margin:10px 0 0; white-space:pre-wrap; word-break:break-all; }
+  ol.steps { margin:8px 0 12px; padding-left:22px; } ol.steps li { color:var(--mute); } ol.steps li.on { color:var(--fg); font-weight:600; } ol.steps li.ok { color:var(--ok); }
+  .state { font-weight:600; } .state.done { color:var(--ok); } .state.error, .state.cancelled { color:var(--bad); }
+  .file { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+  .file:first-child { border-top:0; }
+  code { background:#0b0d11; border:1px solid var(--line); border-radius:6px; padding:1px 5px; font-size:13px; }
+  .guide h3 { font-size:15px; margin:16px 0 6px; } .guide ol { padding-left:22px; } .guide li { margin:4px 0; }
+  .warn { border-left:3px solid var(--acc); padding:6px 10px; background:#1d1a15; border-radius:6px; font-size:13px; }
+  details summary { cursor:pointer; color:var(--mute); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Foundry <span>Toolchain</span> Builder</h1>
+  <p class="sub">Baut den <code>Projects/Toolchain</code>-Ordner für Foundry/Henge auf einem GitHub-macOS-Runner und holt ihn hierher – ohne eigenen Mac.</p>
+
+  <section>
+    <h2><b>1</b> Bauen auf GitHub <span id="ghstate" class="state"></span></h2>
+    <p class="mute" style="margin-top:0">Ein macOS-Runner baut mit echtem Xcode und dem Original-<code>make_toolchain.sh</code> und schickt den Zip direkt hierher. Auf GitHub bleibt nichts liegen. Dauer: ca. 20–40 Minuten.</p>
+    <label class="opt"><input type="checkbox" id="ghopt" checked><span><b>opt/-Extras</b> (bison, m4, flex, pkgconf, llvm + lld)</span></label>
+    <div class="row"><span class="mute">Henge-Version</span><input id="ghref" value="foundry-0.4.0" style="flex:1; min-width:140px; background:#0b0d11; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:9px; font-size:15px"></div>
+    <div class="row" style="margin-top:10px"><button id="ghgo">Build auf GitHub starten</button><a id="ghlink" class="mute" target="_blank" rel="noopener"></a></div>
+    <p id="ghhint" class="mute"></p>
+    <ol class="steps" id="ghsteps"></ol>
+    <div id="recvbox" style="display:none">
+      <div class="row mute" style="justify-content:space-between"><span id="recvname">Empfange …</span><span id="recvpct"></span></div>
+      <div class="bar"><i id="recvbar"></i></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><b>2</b> Download</h2>
+    <div id="outs" class="mute">Noch nichts gebaut.</div>
+  </section>
+
+  <section class="guide">
+    <h2><b>3</b> Auf dem iPhone installieren</h2>
+    <div class="warn">Der Zip enthält Apples SDK, clang und Swift aus Xcode. Nur für dich – nicht weitergeben oder öffentlich hosten.</div>
+
+    <h3>Toolchain auf das iPhone bringen</h3>
+    <ol>
+      <li>Diese Seite in <b>Safari auf dem iPhone</b> öffnen und <code>Toolchain-….zip</code> laden. Er landet in <i>Dateien › Downloads</i>. Alternativ über die SMB-Freigabe von <code>/data/output</code> in der Dateien-App.</li>
+      <li>In der <b>Dateien-App</b> auf die Zip tippen. iOS entpackt sie zu einem Ordner <code>Toolchain</code>.</li>
+      <li>Den Ordner <code>Toolchain</code> nach <i>Auf meinem iPhone › Foundry › <b>Projects</b></i> verschieben. Danach gibt es <code>Projects/Toolchain/bin/clang</code>.</li>
+      <li>Die Zip löschen, um 3–4 GB freizugeben.</li>
+    </ol>
+
+    <h3>Helfer-Skripte (Schritt 6)</h3>
+    <ol>
+      <li><code>Foundry-Shared.zip</code> laden und entpacken.</li>
+      <li>Den Inhalt des Ordners <code>Shared</code> nach <i>Foundry › <b>Shared</b></i> kopieren. <code>henge-build-env.sh</code> liegt schon in der Toolchain.</li>
+    </ol>
+
+    <h3>Prüfen</h3>
+    <ol>
+      <li>Foundry mit <b>JIT</b> starten (StikDebug oder eingebauter StikJIT ab iOS 26).</li>
+      <li>Im Terminal: <code>Projects/Toolchain/bin/clang --version</code></li>
+      <li>Gesamttest: <code>nbash -c '. Projects/Toolchain/henge-build-env.sh; echo "int main(){return 0;}" &gt; t.c; cc t.c -o t &amp;&amp; echo OK'</code></li>
+    </ol>
+    <p>Siehst du <code>OK</code>, kannst du Claude im Claude-Tab bitten, etwas zu bauen.</p>
+
+    <details>
+      <summary><b>Plan B:</b> nbash/gnumake laufen nicht</summary>
+      <p>Dann baust du sie wie in der Original-Anleitung auf dem iPhone. Sag Claude in Foundry:</p>
+      <p class="warn">Build nbash from tools/phone-kit/sh.c into Projects/Toolchain/bin-next/nbash, then download GNU make 4.4.1 and build it with tools/phone-kit/gmake/build.sh into bin-next/gnumake.</p>
+      <p>Läuft auch <code>bin/sh</code> nicht, lass Claude zuerst <code>sh.c</code> mit der Toolchain-clang nach <code>bin/sh</code> bauen: <code>clang -w -O1 -target arm64-apple-ios17.0 -isysroot Projects/Toolchain/sdk/iPhoneOS.sdk sh.c -o Projects/Toolchain/bin/sh</code></p>
+    </details>
+    <details>
+      <summary>Abweichungen vom Original (nur beim lokalen Notfall-Build)</summary>
+      <ul class="mute">
+        <li>Xcode wird unter Linux aus der .xip gelesen statt aus einer Installation, mit llvm-Werkzeugen statt otool/lipo/install_name_tool.</li>
+        <li>Homebrew-Teile (Python, cmake, ninja, opt/) kommen als arm64-macOS-Bottles direkt von ghcr.io. Geänderte Mach-O-Dateien werden mit rcodesign ad-hoc neu signiert.</li>
+        <li>pkgconf ist die Homebrew-Bottle, nicht 2.3.0 von Hand gebaut. Setze <code>PKG_CONFIG_PATH</code> selbst.</li>
+        <li>Rust und llvm-mingw (Schritt 5) sind nicht enthalten.</li>
+      </ul>
+    </details>
+  </section>
+
+  <details style="margin-bottom:16px">
+    <summary style="padding:6px 0"><b>Notlösung:</b> lokal in diesem Container aus einer Xcode-.xip bauen (experimentell, ohne GitHub)</summary>
+  <section>
+    <h2><b>a</b> Xcode-.xip</h2>
+    <p class="mute" style="margin-top:0">Von <a style="color:var(--acc)" href="https://developer.apple.com/download/all/?q=xcode" target="_blank" rel="noopener">developer.apple.com</a> laden (kostenloser Apple-Account reicht). Hochladen oder direkt nach <code>/data</code> legen.</p>
+    <input type="file" id="file" accept=".xip">
+    <div class="row" style="margin-top:10px">
+      <button id="up" disabled>Hochladen</button>
+      <span id="upinfo" class="mute"></span>
+    </div>
+    <div class="bar" style="margin-top:10px"><i id="upbar"></i></div>
+    <div id="xiplist" style="margin-top:12px"></div>
+  </section>
+
+  <section>
+    <h2><b>b</b> Bauen</h2>
+    <select id="xip"></select>
+    <label class="opt"><input type="checkbox" id="opt" checked><span><b>opt/-Extras</b> (Schritt 4): bison, m4, flex, pkgconf, llvm + lld als Homebrew-Bottles<br><span class="mute">Für größere Ports (autotools, Windows-Cross-Builds). ~+1 GB.</span></span></label>
+    <label class="opt"><input type="checkbox" id="cross" checked><span><b>nbash, install und gnumake hier bauen</b> (Schritt 3)<br><span class="mute">Experimentell: mit ld64.lld statt Apples ld gelinkt. Spart Schritt 3 auf dem iPhone. Klappt es nicht, siehe Anleitung „Plan B“.</span></span></label>
+    <div class="row"><button id="go">Toolchain bauen</button><button id="stop" class="ghost" disabled>Abbrechen</button><span id="free" class="mute"></span></div>
+  </section>
+
+  <section>
+    <h2><b>c</b> Fortschritt <span id="state" class="state"></span></h2>
+    <ol class="steps" id="steps"></ol>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="row mute" style="margin-top:6px; justify-content:space-between"><span id="title">–</span><span id="pct"></span></div>
+    <pre id="log"></pre>
+    <div class="row" style="margin-top:8px"><a class="mute" href="/api/log" target="_blank">Vollständiges Log</a></div>
+  </section>
+  </details>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const gb = n => (n/1e9).toFixed(2) + ' GB';
+let busy = false, lastXips = '';
+
+$('file').onchange = () => { $('up').disabled = !$('file').files.length; };
+$('up').onclick = () => {
+  const f = $('file').files[0]; if (!f) return;
+  const x = new XMLHttpRequest();
+  x.open('PUT', '/api/upload?name=' + encodeURIComponent(f.name));
+  const t0 = Date.now();
+  x.upload.onprogress = e => {
+    const p = e.loaded / e.total * 100, s = (Date.now() - t0) / 1000;
+    $('upbar').style.width = p + '%';
+    $('upinfo').textContent = `${p.toFixed(1)} % · ${gb(e.loaded)} / ${gb(e.total)} · ${(e.loaded/1e6/Math.max(s,1)).toFixed(1)} MB/s`;
+  };
+  x.onload = () => {
+    let r = {}; try { r = JSON.parse(x.responseText); } catch (e) {}
+    $('upinfo').textContent = x.status === 200 ? 'Hochgeladen ✓' : 'Fehler: ' + (r.error || x.status);
+    $('up').disabled = false; refresh();
+  };
+  x.onerror = () => { $('upinfo').textContent = 'Upload fehlgeschlagen'; $('up').disabled = false; };
+  $('up').disabled = true; x.send(f);
+};
+
+async function api(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body || {}) });
+  const j = await r.json(); if (!r.ok) alert(j.error || r.status); return j;
+}
+$('go').onclick = () => api('/api/build', { xip: $('xip').value, opt: $('opt').checked, cross: $('cross').checked }).then(refresh);
+$('stop').onclick = () => confirm('Build abbrechen?') && api('/api/cancel').then(refresh);
+async function del(path) { if (confirm('Löschen?')) { await api('/api/delete', { path }); refresh(); } }
+
+const STATES = { idle:'', running:'läuft …', done:'fertig ✓', error:'Fehler', cancelled:'abgebrochen' };
+async function refresh() {
+  let s; try { s = await (await fetch('/api/status')).json(); } catch (e) { return; }
+  renderGh(s);
+  busy = s.state === 'running';
+  // .xip-Auswahl
+  const sig = JSON.stringify(s.xips);
+  if (sig !== lastXips) { lastXips = sig;
+  const cur = $('xip').value;
+  $('xip').innerHTML = s.xips.length ? s.xips.map(x => `<option value="${x.path}">${x.name} (${gb(x.size)})</option>`).join('')
+                                     : '<option value="">– erst eine .xip hochladen –</option>';
+  if (cur) $('xip').value = cur;
+  $('xiplist').innerHTML = s.xips.map(x => `<div class="file"><span>${x.name} <span class="mute">${gb(x.size)}</span></span><button class="ghost" onclick='del(${JSON.stringify(x.path)})'>Löschen</button></div>`).join('');
+  }
+  $('go').disabled = busy || !s.xips.length; $('stop').disabled = !busy;
+  $('free').textContent = 'Frei unter /data: ' + gb(s.free);
+  // Fortschritt
+  $('state').textContent = STATES[s.state] || s.state; $('state').className = 'state ' + s.state;
+  if (s.steps) {
+    const items = [];
+    for (let i = 1; i <= s.steps; i++) {
+      const cls = i < s.step || s.state === 'done' ? 'ok' : (i === s.step ? 'on' : '');
+      items.push(`<li class="${cls}">${i === s.step ? s.title : (i < s.step || s.state === 'done' ? '✓' : '…')}</li>`);
+    }
+    $('steps').innerHTML = items.join('');
+    const total = s.state === 'done' ? 100 : ((s.step - 1) + s.pct / 100) / s.steps * 100;
+    $('bar').style.width = total + '%';
+    $('title').textContent = s.state === 'error' ? ('Fehler: ' + s.error) : (s.title || '–');
+    $('pct').textContent = s.state === 'running' ? `Schritt ${s.step}/${s.steps} · ${s.pct} %` : '';
+  }
+  const atEnd = $('log').scrollTop + $('log').clientHeight >= $('log').scrollHeight - 20;
+  $('log').textContent = s.log.join('\n'); if (atEnd) $('log').scrollTop = $('log').scrollHeight;
+  // Downloads
+  $('outs').innerHTML = s.outputs.length ? s.outputs.map(o => `<div class="file"><a class="btn" href="/download/${encodeURIComponent(o.name)}">${o.name}</a><span class="mute">${gb(o.size)}</span><button class="ghost" onclick='del(${JSON.stringify(o.path)})'>Löschen</button></div>`).join('')
+                                         : 'Noch nichts gebaut.';
+}
+
+// ---------- GitHub ----------
+const STEP_ICON = { completed:'✓', in_progress:'▶', queued:'…', pending:'…' };
+$('ghgo').onclick = () => api('/api/gh/build', { opt: $('ghopt').checked, henge_ref: $('ghref').value.trim() }).then(refresh);
+function renderGh(s) {
+  const g = s.github || {}, run = (g.runs || [])[0];
+  $('ghgo').disabled = !s.gh_token || (run && run.status !== 'completed');
+  const hints = [];
+  if (!s.gh_token) hints.push('GITHUB_TOKEN fehlt im Container: Starten geht dann nur auf github.com (Actions › Toolchain bauen › Run workflow).');
+  if (!s.receive_on) hints.push('RECEIVE_TOKEN fehlt im Container: der Runner kann den Zip nicht abliefern.');
+  if (g.error) hints.push('GitHub-API: ' + g.error);
+  $('ghhint').textContent = hints.join(' ');
+  if (run) {
+    const st = run.status !== 'completed' ? 'läuft …' : (run.conclusion === 'success' ? 'fertig ✓' : run.conclusion);
+    $('ghstate').textContent = `#${run.n} ${st}` + (run.event === 'push' ? ' (Test)' : '');
+    $('ghstate').className = 'state ' + (run.status !== 'completed' ? 'running' : (run.conclusion === 'success' ? 'done' : 'error'));
+    $('ghlink').textContent = 'auf GitHub ansehen'; $('ghlink').href = run.url;
+    $('ghsteps').innerHTML = (g.jobs || []).filter(j => !/^(Set up job|Complete job|Post )/.test(j.name)).map(j => {
+      const cls = j.conclusion === 'success' ? 'ok' : (j.status === 'in_progress' ? 'on' : '');
+      const ic = j.conclusion && j.conclusion !== 'success' ? (j.conclusion === 'skipped' ? '–' : '✗') : (STEP_ICON[j.status] || '');
+      return `<li class="${cls}">${ic} ${j.name}</li>`; }).join('');
+  }
+  const r = Object.entries(s.receive || {})[0];
+  $('recvbox').style.display = r ? '' : 'none';
+  if (r) { const [n, v] = r, p = v.total ? v.got / v.total * 100 : 0;
+    $('recvname').textContent = 'Empfange ' + n; $('recvpct').textContent = `${p.toFixed(0)} % · ${gb(v.got)} / ${gb(v.total)}`;
+    $('recvbar').style.width = p + '%'; }
+}
+refresh(); setInterval(() => refresh(), 1500);
+</script>
+</body>
+</html>
