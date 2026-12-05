@@ -2,7 +2,7 @@
 
 Baut den `Projects/Toolchain`-Ordner für [Foundry/Henge](https://github.com/Tomba247/Henge)
 **ohne eigenen Mac**: Ein GitHub-macOS-Runner führt mit echtem Xcode das Original-`make_toolchain.sh` aus.
-Dazu kommen nbash, install und gnumake (Schritt 3) sowie die opt/-Extras (Schritt 4). Der fertige Zip
+Dazu kommen nbash, install und gnumake (Schritt 3), die opt/-Extras (Schritt 4) und auf Wunsch Claude Code (macOS arm64) für den Claude-Tab. Der fertige Zip
 geht direkt an einen kleinen Docker-Container bei dir zu Hause. Dort lädst du ihn auf dem iPhone und
 findest auch die Installationsanleitung.
 
@@ -10,7 +10,7 @@ findest auch die Installationsanleitung.
 GitHub Actions (macos-26)  ──Zip in 64-MB-Teilen, Bearer-Token──▶  Container (/api/receive)  ──▶  iPhone (Safari)
 ```
 
-**Auf GitHub bleibt nichts liegen:** kein Artifact, kein Release. Der Zip enthält Apples SDK und ist nur für dich.
+**Auf GitHub bleibt nichts liegen:** kein Artifact, kein Release. Der Toolchain-Zip enthält Apples SDK, der Claude-Code-Zip Anthropics Programm. Beides ist nur für dich.
 
 ## Einrichten
 

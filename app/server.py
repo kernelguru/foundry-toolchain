@@ -28,7 +28,7 @@ GH_REPO = os.environ.get("GITHUB_REPO", "kernelguru/foundry-toolchain")
 GH_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 GH_WORKFLOW = "build-toolchain.yml"
 INCOMING = os.path.join(OUT, ".incoming")
-NAME_OK = re.compile(r"^(Toolchain-[0-9A-Za-z._-]+|Foundry-Shared)\.zip$")
+NAME_OK = re.compile(r"^(Toolchain-[0-9A-Za-z._-]+|Claude-Code-macOS-[0-9A-Za-z._-]+|Foundry-Shared)\.zip$")
 for d in (UPLOAD, OUT, INCOMING):
     os.makedirs(d, exist_ok=True)
 
@@ -153,11 +153,12 @@ class GitHub:
                 self.cache["error"] = str(e)
         return self.cache
 
-    def dispatch(self, opt, ref):
+    def dispatch(self, opt, ref, claude=True):
         if not GH_TOKEN:
             raise RuntimeError("GITHUB_TOKEN fehlt im Container")
         self._api("actions/workflows/%s/dispatches" % GH_WORKFLOW, "POST",
-                  {"ref": "main", "inputs": {"opt": "true" if opt else "false", "henge_ref": ref or "foundry-0.4.0"}})
+                  {"ref": "main", "inputs": {"opt": "true" if opt else "false", "claude": "true" if claude else "false",
+                                            "henge_ref": ref or "foundry-0.4.0"}})
         self.t = 0
 
 
@@ -302,8 +303,10 @@ class H(BaseHTTPRequestHandler):
             os.remove(part)
             return self._json({"error": "SHA-256 stimmt nicht"}, 400)
         os.replace(part, os.path.join(OUT, name))
-        if name.startswith("Toolchain-"):
-            for old in glob.glob(os.path.join(OUT, "Toolchain-*.zip")):
+        for prefix in ("Toolchain-", "Claude-Code-macOS-"):
+            if not name.startswith(prefix):
+                continue
+            for old in glob.glob(os.path.join(OUT, prefix + "*.zip")):
                 if os.path.basename(old) != name:
                     os.remove(old)
         RECV.pop(name, None)
@@ -367,7 +370,7 @@ class H(BaseHTTPRequestHandler):
             self._json({"ok": True})
         elif u.path == "/api/gh/build":
             try:
-                GH.dispatch(body.get("opt", True), body.get("henge_ref", ""))
+                GH.dispatch(body.get("opt", True), body.get("henge_ref", ""), body.get("claude", True))
             except Exception as e:  # noqa: BLE001
                 return self._json({"error": str(e)}, 400)
             self._json({"ok": True})

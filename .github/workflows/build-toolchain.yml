@@ -11,6 +11,10 @@ on:
         description: "Henge-Tag oder -Branch"
         type: string
         default: foundry-0.4.0
+      claude:
+        description: "Claude Code (macOS arm64) mitschicken"
+        type: boolean
+        default: true
       runner:
         description: "macOS-Runner"
         type: string
@@ -57,6 +61,18 @@ jobs:
             && cd "$RUNNER_TEMP/s" && zip -qr "$RUNNER_TEMP/Foundry-Shared.zip" Shared)
           ls -la "$RUNNER_TEMP"/*.zip
 
+      # Anthropics Programm: nur fuer dich, geht wie die Toolchain nur an deinen Container
+      - name: Claude Code (macOS arm64) holen
+        if: github.event_name == 'push' || inputs.claude
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          BIN=$(python3 -c 'import os;print(os.path.realpath(os.path.expanduser("~/.local/bin/claude")))')
+          VER=$("$BIN" --version | awk '{print $1}')
+          file "$BIN" | tee /dev/stderr | grep -q "arm64" || { echo "::error::claude ist nicht arm64"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/cc" && cp "$BIN" "$RUNNER_TEMP/cc/claude" && chmod 755 "$RUNNER_TEMP/cc/claude"
+          (cd "$RUNNER_TEMP/cc" && zip -q "$RUNNER_TEMP/Claude-Code-macOS-$VER.zip" claude)
+          ls -la "$RUNNER_TEMP"/Claude-Code-macOS-*.zip
+
       # Der Zip enthaelt Apples SDK: er geht NUR an deinen Container, nie als Artifact oder Release.
       - name: An den Container schicken
         if: github.event_name == 'workflow_dispatch'
@@ -68,8 +84,9 @@ jobs:
             echo "::error::Secrets RECEIVE_URL und RECEIVE_TOKEN fehlen (Settings › Secrets › Actions)"; exit 1
           fi
           python3 mac/upload.py "$RUNNER_TEMP/Foundry-Shared.zip"
+          for z in "$RUNNER_TEMP"/Claude-Code-macOS-*.zip; do [ -e "$z" ] && python3 mac/upload.py "$z"; done
           python3 mac/upload.py "$RUNNER_TEMP"/Toolchain-*.zip
 
       - name: Aufraeumen
         if: always()
-        run: rm -rf "$RUNNER_TEMP"/Toolchain* "$RUNNER_TEMP"/*.zip
+        run: rm -rf "$RUNNER_TEMP"/Toolchain* "$RUNNER_TEMP"/*.zip "$RUNNER_TEMP/cc"

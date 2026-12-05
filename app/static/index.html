@@ -42,8 +42,9 @@
 
   <section>
     <h2><b>1</b> Bauen auf GitHub <span id="ghstate" class="state"></span></h2>
-    <p class="mute" style="margin-top:0">Ein macOS-Runner baut mit echtem Xcode und dem Original-<code>make_toolchain.sh</code> und schickt den Zip direkt hierher. Auf GitHub bleibt nichts liegen. Dauer: ca. 20–40 Minuten.</p>
+    <p class="mute" style="margin-top:0">Ein macOS-Runner baut mit echtem Xcode und dem Original-<code>make_toolchain.sh</code> und schickt den Zip direkt hierher, auf Wunsch mit Claude Code für den Claude-Tab. Auf GitHub bleibt nichts liegen. Dauer: ca. 20–40 Minuten.</p>
     <label class="opt"><input type="checkbox" id="ghopt" checked><span><b>opt/-Extras</b> (bison, m4, flex, pkgconf, llvm + lld)</span></label>
+    <label class="opt"><input type="checkbox" id="ghclaude" checked><span><b>Claude Code</b> (macOS arm64) für den Claude-Tab mitschicken</span></label>
     <div class="row"><span class="mute">Henge-Version</span><input id="ghref" value="foundry-0.4.0" style="flex:1; min-width:140px; background:#0b0d11; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:9px; font-size:15px"></div>
     <div class="row" style="margin-top:10px"><button id="ghgo">Build auf GitHub starten</button><a id="ghlink" class="mute" target="_blank" rel="noopener"></a></div>
     <p id="ghhint" class="mute"></p>
@@ -77,13 +78,22 @@
       <li>Den Inhalt des Ordners <code>Shared</code> nach <i>Foundry › <b>Shared</b></i> kopieren. <code>henge-build-env.sh</code> liegt schon in der Toolchain.</li>
     </ol>
 
-    <h3>Prüfen</h3>
+    <h3>Claude Code einrichten (das Terminal)</h3>
     <ol>
-      <li>Foundry mit <b>JIT</b> starten (StikDebug oder eingebauter StikJIT ab iOS 26).</li>
-      <li>Im Terminal: <code>Projects/Toolchain/bin/clang --version</code></li>
-      <li>Gesamttest: <code>nbash -c '. Projects/Toolchain/henge-build-env.sh; echo "int main(){return 0;}" &gt; t.c; cc t.c -o t &amp;&amp; echo OK'</code></li>
+      <li><code>Claude-Code-macOS-….zip</code> laden und in der Dateien-App entpacken. Heraus kommt eine Datei <code>claude</code>.</li>
+      <li><code>claude</code> nach <i>Foundry › <b>Mac Apps</b></i> verschieben.</li>
+      <li>In Foundry unter Settings <b>Mac apps without macOS</b> einschalten.</li>
+      <li>Foundry mit <b>JIT</b> starten (StikDebug oder eingebauter StikJIT ab iOS 26), den <b>Claude</b>-Tab öffnen und mit deinem Claude-Konto anmelden.</li>
     </ol>
-    <p>Siehst du <code>OK</code>, kannst du Claude im Claude-Tab bitten, etwas zu bauen.</p>
+    <p class="mute">Das ist Anthropics Programm, nur für dich. Eine neue Version kommt mit jedem Build, Claude Code aktualisiert sich aber auch selbst.</p>
+
+    <h3>Prüfen</h3>
+    <p>Im Claude-Tab mit <code>!</code> davor tippen. Dann geht der Befehl direkt an die Shell, ohne KI:</p>
+    <ol>
+      <li><code>!Projects/Toolchain/bin/clang --version</code></li>
+      <li><code>!nbash -c '. Projects/Toolchain/henge-build-env.sh; echo "int main(){return 0;}" &gt; t.c; cc t.c -o t &amp;&amp; echo OK'</code></li>
+    </ol>
+    <p>Siehst du <code>OK</code>, kannst du Claude im Claude-Tab bitten, etwas zu bauen. Statt der Befehle kannst du auch einfach schreiben: „Prüfe, ob die Toolchain unter Projects/Toolchain funktioniert.“</p>
 
     <details>
       <summary><b>Plan B:</b> nbash/gnumake laufen nicht</summary>
@@ -206,7 +216,7 @@ async function refresh() {
 
 // ---------- GitHub ----------
 const STEP_ICON = { completed:'✓', in_progress:'▶', queued:'…', pending:'…' };
-$('ghgo').onclick = () => api('/api/gh/build', { opt: $('ghopt').checked, henge_ref: $('ghref').value.trim() }).then(refresh);
+$('ghgo').onclick = () => api('/api/gh/build', { opt: $('ghopt').checked, claude: $('ghclaude').checked, henge_ref: $('ghref').value.trim() }).then(refresh);
 function renderGh(s) {
   const g = s.github || {}, run = (g.runs || [])[0];
   $('ghgo').disabled = !s.gh_token || (run && run.status !== 'completed');
