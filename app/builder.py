@@ -371,6 +371,7 @@ os.system = _system
         open(os.path.join(O, "bin", "devtools.names"), "w").write(names)
         copy(os.path.join(kit, "henge.cmake"), os.path.join(O, "henge.cmake"))
         copy(os.path.join(HENGE, "tools", "foundry", "build-env.sh"), os.path.join(O, "henge-build-env.sh"))
+        subprocess.run([sys.executable, "/app/patch_env.py", os.path.join(O, "henge-build-env.sh")], check=True)
         copy(os.path.join(HENGE, "docs", "BUILD-NOTES.md"), os.path.join(O, "HENGE-BUILD-NOTES.md"))
 
     def gnumake(self):

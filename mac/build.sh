@@ -40,6 +40,7 @@ fi
 
 echo "::group::Schritt 6: Helfer und Notizen"
 cp "$HENGE/tools/foundry/build-env.sh" "$OUT/henge-build-env.sh"
+python3 "$HERE/patch_env.py" "$OUT/henge-build-env.sh"
 cp "$HENGE/docs/BUILD-NOTES.md" "$OUT/HENGE-BUILD-NOTES.md"
 echo "::endgroup::"
 

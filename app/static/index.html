@@ -75,7 +75,7 @@
     <h3>Helfer-Skripte (Schritt 6)</h3>
     <ol>
       <li><code>Foundry-Shared.zip</code> laden und entpacken.</li>
-      <li>Den Inhalt des Ordners <code>Shared</code> nach <i>Foundry › <b>Shared</b></i> kopieren. <code>henge-build-env.sh</code> liegt schon in der Toolchain.</li>
+      <li>Den Inhalt des Ordners <code>Shared</code> nach <i>Foundry › <b>Shared</b></i> kopieren. <code>henge-build-env.sh</code> liegt schon in der Toolchain und findet sie von selbst. Du musst <code>HENGE_TOOLCHAIN</code> nicht setzen, solange die Toolchain unter <code>Projects/Toolchain</code> liegt.</li>
     </ol>
 
     <h3>Claude Code einrichten (das Terminal)</h3>
@@ -96,10 +96,11 @@
     <p>Siehst du <code>OK</code>, kannst du Claude im Claude-Tab bitten, etwas zu bauen. Oder in Worten: „Prüfe Toolchain/bin-next/nbash und gnumake mit henge-build-env.sh und baue ein kleines SwiftUI-Programm.“</p>
 
     <details>
-      <summary><b>Plan B:</b> nbash/gnumake laufen nicht</summary>
-      <p>Dann baust du sie wie in der Original-Anleitung auf dem iPhone. Sag Claude in Foundry:</p>
-      <p class="warn">Build nbash from tools/phone-kit/sh.c into Projects/Toolchain/bin-next/nbash, then download GNU make 4.4.1 and build it with tools/phone-kit/gmake/build.sh into bin-next/gnumake.</p>
-      <p>Läuft auch <code>bin/sh</code> nicht, lass Claude zuerst <code>sh.c</code> mit der Toolchain-clang nach <code>bin/sh</code> bauen: <code>clang -w -O1 -target arm64-apple-ios17.0 -isysroot Toolchain/sdk/iPhoneOS.sdk sh.c -o Toolchain/bin/sh</code></p>
+      <summary><b>Plan B:</b> nur nötig, wenn der nbash-Test fehlschlägt</summary>
+      <p class="warn">Laufen <code>nbash</code> und <code>gnumake</code>, brauchst du das hier <b>nicht</b>.</p>
+      <p>Die Quellen dafür liegen nicht auf dem iPhone, sondern im Henge-Repo. Sag Claude im Claude-Tab:</p>
+      <p class="warn">Lade mit github_download das Repo Tomba247/Henge, Branch foundry-0.4.0, in einen neuen Ordner. Sichere Toolchain/bin-next/nbash und gnumake als .prev. Baue dann nbash aus tools/phone-kit/sh.c nach Toolchain/bin-next/nbash, lade GNU make 4.4.1 und baue es mit tools/phone-kit/gmake/build.sh nach Toolchain/bin-next/gnumake.</p>
+      <p>Läuft auch <code>Toolchain/bin/sh</code> nicht, lass Claude zuerst <code>sh.c</code> aus demselben Repo bauen: <code>clang -w -O1 -target arm64-apple-ios17.0 -isysroot Toolchain/sdk/iPhoneOS.sdk sh.c -o Toolchain/bin/sh</code></p>
     </details>
     <details>
       <summary>Abweichungen vom Original (nur beim lokalen Notfall-Build)</summary>
