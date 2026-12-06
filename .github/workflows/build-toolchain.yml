@@ -16,9 +16,9 @@ on:
         type: boolean
         default: true
       runner:
-        description: "macOS-Runner"
+        description: "macOS-Runner (xcode-27 empfohlen, Henge nutzt Xcode 27)"
         type: string
-        default: macos-26
+        default: xcode-27
   # Bei Aenderungen an den Build-Skripten nur testen, nie hochladen
   push:
     branches: [main]
@@ -33,7 +33,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
     timeout-minutes: 120
     env:
       HENGE_REF: ${{ inputs.henge_ref || 'foundry-0.4.0' }}

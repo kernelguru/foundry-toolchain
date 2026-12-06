@@ -8,13 +8,8 @@ services:
     volumes:
       # Unraid: z. B. /mnt/user/appdata/foundry-toolchain
       - ./data:/data
+    # Tokens stehen in .env (wird von Git ignoriert), Vorlage: .env.example
+    env_file: .env
     environment:
-      # Gleicher Wert wie das GitHub-Secret RECEIVE_TOKEN (z. B. "openssl rand -hex 32")
-      RECEIVE_TOKEN: "bitte-aendern"
-      # Fine-grained PAT nur fuer kernelguru/foundry-toolchain, Recht "Actions: Read and write".
-      # Ohne Token: Status wird trotzdem angezeigt, Start nur auf github.com.
-      GITHUB_TOKEN: ""
       GITHUB_REPO: kernelguru/foundry-toolchain
-      # Optional: Webinterface mit Passwort schuetzen (gilt nicht fuer /api/receive*)
-      # BASIC_AUTH: "marc:geheim"
     restart: unless-stopped

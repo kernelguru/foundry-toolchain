@@ -56,6 +56,8 @@ if [ "$OPT" = true ]; then
 fi
 # Bibliotheken muessen relativ gefunden werden: keine Homebrew-Pfade mehr
 python3 "$HERE/check.py" "$OUT" "$BREW"
+# Findet Henges Lader alle Bibliotheken von swift-frontend, clang und ld?
+python3 "$HERE/swift_check.py" "$OUT"
 file "$OUT/bin/clang" "$OUT/bin/sh" "$OUT/bin-next/gnumake" "$OUT/bin/python3"
 du -sh "$OUT"
 echo "::endgroup::"

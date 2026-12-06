@@ -7,7 +7,7 @@ geht direkt an einen kleinen Docker-Container bei dir zu Hause. Dort lädst du i
 findest auch die Installationsanleitung.
 
 ```
-GitHub Actions (macos-26)  ──Zip in 64-MB-Teilen, Bearer-Token──▶  Container (/api/receive)  ──▶  iPhone (Safari)
+GitHub Actions (xcode-27)  ──Zip in 64-MB-Teilen, Bearer-Token──▶  Container (/api/receive)  ──▶  iPhone (Safari)
 ```
 
 **Auf GitHub bleibt nichts liegen:** kein Artifact, kein Release. Der Toolchain-Zip enthält Apples SDK, der Claude-Code-Zip Anthropics Programm. Beides ist nur für dich.
@@ -18,7 +18,9 @@ GitHub Actions (macos-26)  ──Zip in 64-MB-Teilen, Bearer-Token──▶  Con
    ```sh
    docker compose up -d --build     # Webinterface: http://<server>:8095
    ```
-   In `docker-compose.yml` setzt du `RECEIVE_TOKEN` (zum Beispiel `openssl rand -hex 32`) und optional `GITHUB_TOKEN`.
+   Vorher `cp .env.example .env` und in `.env` `RECEIVE_TOKEN` (zum Beispiel `openssl rand -hex 32`) und optional
+   `GITHUB_TOKEN` eintragen. `.env` wird von Git ignoriert, Updates sind also nur noch
+   `git pull && docker compose up -d --build`.
 2. **Von außen erreichbar machen** (Pangolin): eine Resource auf den Container anlegen, zum Beispiel
    `https://toolchain.deinedomain`. Willst du das Webinterface per Pangolin-SSO schützen, brauchst du für den
    Pfad `/api/receive*` eine Bypass-Regel. Den schützt der Token.
@@ -46,7 +48,8 @@ Homebrew-Bottles von ghcr.io, rcodesign und ld64.lld.
 
 | Pfad | Zweck |
 |---|---|
-| `.github/workflows/build-toolchain.yml` | Build auf `macos-26` |
+| `.github/workflows/build-toolchain.yml` | Build auf `xcode-27` (macOS 27, Xcode 27 wie Henge) |
+| `mac/swift_check.py` | prüft wie Henges Lader, ob swift-frontend, clang und ld alle Bibliotheken finden |
 | `mac/build.sh` | Schritte 1, 3, 4, 6 auf dem Runner |
 | `mac/make_opt.py` | opt/ aus Homebrew, Pfade auf `@loader_path/../lib`, ad-hoc signiert |
 | `mac/pack.py`, `mac/upload.py` | Zip packen, in Teilen mit SHA-256-Prüfung hochladen |

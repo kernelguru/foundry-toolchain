@@ -88,18 +88,18 @@
     <p class="mute">Das ist Anthropics Programm, nur für dich. Eine neue Version kommt mit jedem Build, Claude Code aktualisiert sich aber auch selbst.</p>
 
     <h3>Prüfen</h3>
-    <p>Im Claude-Tab mit <code>!</code> davor tippen. Dann geht der Befehl direkt an die Shell, ohne KI:</p>
+    <p>Im Claude-Tab mit <code>!</code> davor tippen. Dann geht der Befehl direkt an die Shell, ohne KI. Das Arbeitsverzeichnis ist dort schon <code>Projects</code>, darum beginnen die Pfade mit <code>Toolchain/</code>. <code>nbash</code> ist kein Tippfehler, sondern die eigene Shell in <code>bin-next</code>.</p>
     <ol>
-      <li><code>!Projects/Toolchain/bin/clang --version</code></li>
-      <li><code>!nbash -c '. Projects/Toolchain/henge-build-env.sh; echo "int main(){return 0;}" &gt; t.c; cc t.c -o t &amp;&amp; echo OK'</code></li>
+      <li><code>!Toolchain/bin/clang --version</code></li>
+      <li><code>!Toolchain/bin-next/nbash -c '. Toolchain/henge-build-env.sh; echo "int main(){return 0;}" &gt; t.c; cc t.c -o t &amp;&amp; echo OK'</code></li>
     </ol>
-    <p>Siehst du <code>OK</code>, kannst du Claude im Claude-Tab bitten, etwas zu bauen. Statt der Befehle kannst du auch einfach schreiben: „Prüfe, ob die Toolchain unter Projects/Toolchain funktioniert.“</p>
+    <p>Siehst du <code>OK</code>, kannst du Claude im Claude-Tab bitten, etwas zu bauen. Oder in Worten: „Prüfe Toolchain/bin-next/nbash und gnumake mit henge-build-env.sh und baue ein kleines SwiftUI-Programm.“</p>
 
     <details>
       <summary><b>Plan B:</b> nbash/gnumake laufen nicht</summary>
       <p>Dann baust du sie wie in der Original-Anleitung auf dem iPhone. Sag Claude in Foundry:</p>
       <p class="warn">Build nbash from tools/phone-kit/sh.c into Projects/Toolchain/bin-next/nbash, then download GNU make 4.4.1 and build it with tools/phone-kit/gmake/build.sh into bin-next/gnumake.</p>
-      <p>Läuft auch <code>bin/sh</code> nicht, lass Claude zuerst <code>sh.c</code> mit der Toolchain-clang nach <code>bin/sh</code> bauen: <code>clang -w -O1 -target arm64-apple-ios17.0 -isysroot Projects/Toolchain/sdk/iPhoneOS.sdk sh.c -o Projects/Toolchain/bin/sh</code></p>
+      <p>Läuft auch <code>bin/sh</code> nicht, lass Claude zuerst <code>sh.c</code> mit der Toolchain-clang nach <code>bin/sh</code> bauen: <code>clang -w -O1 -target arm64-apple-ios17.0 -isysroot Toolchain/sdk/iPhoneOS.sdk sh.c -o Toolchain/bin/sh</code></p>
     </details>
     <details>
       <summary>Abweichungen vom Original (nur beim lokalen Notfall-Build)</summary>
